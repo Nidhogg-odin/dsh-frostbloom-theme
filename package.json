@@ -1,6 +1,6 @@
 {
   "name": "dsh-frostbloom-theme",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Frostbloom（霜华）for DSH — DeepSeek Harness 的玻璃莫兰迪主题：15 套 OKLCH 明暗配色、飘雪与物理扬雪、推理强度弹窗和紧凑数据台；零运行时依赖。",
   "type": "module",
   "engines": {

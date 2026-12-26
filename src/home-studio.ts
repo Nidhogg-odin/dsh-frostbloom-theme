@@ -13,6 +13,8 @@ const HOME_STATS_URL = '/api/frostbloom/home-stats'
 const FALLBACK_USAGE_URL = '/api/dsh-llm-hub/usage/summary'
 const BALANCE_URL = '/api/dsh-llm-hub/balance'
 const PIAI_STATUS_URL = '/api/dsh-llm-hub/pi-ai/status'
+/** 热力图固定展示最近 52 周（364 天），每列一周，与常见年度活跃热力图一致。 */
+const HEAT_DAYS = 52 * 7
 
 interface SessionStat {
   at: number
@@ -274,12 +276,12 @@ export function initHomeStudio(): () => void {
     const mainPct = totalTok > 0 ? Math.round((mainTok / totalTok) * 100) : 100
     const subPct = Math.max(0, 100 - mainPct)
 
-    // 20 周 × 7 天 = 140 天热力图矩阵（按列：从左到右 20 周）
+    // 52 周 × 7 天 = 364 天热力图矩阵（按列：从左到右 52 周）
     const endDay = new Date(now)
     endDay.setHours(0, 0, 0, 0)
     const cells: { day: string; tok: number; lv: number }[] = []
     let maxDayTok = 0
-    for (let offset = 139; offset >= 0; offset--) {
+    for (let offset = HEAT_DAYS - 1; offset >= 0; offset--) {
       const dt = new Date(endDay.getTime() - offset * 86400_000)
       const dk = dayKey(dt.getTime())
       const tok = dayTotals.get(dk) ?? 0
@@ -425,7 +427,7 @@ export function initHomeStudio(): () => void {
           <div class="dsh-frostbloom-hs-card">
             <span class="dsh-frostbloom-hs-k">活跃天数</span>
             <strong class="dsh-frostbloom-hs-v">${view.activeDays}</strong>
-            <span class="dsh-frostbloom-hs-sub">近 140 天</span>
+            <span class="dsh-frostbloom-hs-sub">${rangeDays === 0 ? '本地记录' : `近 ${rangeDays} 天`}</span>
           </div>
           <div class="dsh-frostbloom-hs-card">
             <span class="dsh-frostbloom-hs-k">缓存命中率</span>
@@ -439,12 +441,14 @@ export function initHomeStudio(): () => void {
           </div>
         </div>
         <div class="dsh-frostbloom-hs-heat-wrap">
-          <div class="dsh-frostbloom-hs-heat" aria-label="140天活跃热力图">${heatHtml}</div>
+          <div class="dsh-frostbloom-hs-heat-scroll">
+            <div class="dsh-frostbloom-hs-heat" aria-label="最近一年活跃热力图">${heatHtml}</div>
+          </div>
           <div class="dsh-frostbloom-hs-tip" role="tooltip"></div>
         </div>
         <div class="dsh-frostbloom-hs-foot">
           <span>你的 Token 用量相当于 ${view.books} 本《善恶的彼岸》。</span>
-          <span class="dsh-frostbloom-hs-note">仅统计本机已保存会话（不含云端）</span>
+          <span class="dsh-frostbloom-hs-note">热力图近一年 · 仅统计本机已保存会话（不含云端）</span>
         </div>`
     } else if (activeTab === 'models') {
       const topMax = view.models[0]?.total || 1
@@ -595,11 +599,19 @@ export function initHomeStudio(): () => void {
     clearHeatHover(fromHeat)
   }
 
+  const onHeatScroll = (e: Event) => {
+    const scroller = (e.target as HTMLElement | null)?.closest<HTMLElement>('.dsh-frostbloom-hs-heat-scroll')
+    if (!scroller || !scroller.closest(`#${HOME_STUDIO_ID}`)) return
+    const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
+    scroller.classList.toggle('is-heat-end', atEnd)
+  }
+
   getOrCreateLayer()
   document.addEventListener('click', onClick)
   document.addEventListener('change', onChange)
   document.addEventListener('pointerover', onPointerOver)
   document.addEventListener('pointerout', onPointerOut)
+  document.addEventListener('scroll', onHeatScroll, true)
 
   const isIgnoredTarget = (n: Node | null): boolean => {
     const el = n instanceof Element ? n : n?.parentElement
@@ -635,6 +647,7 @@ export function initHomeStudio(): () => void {
     document.removeEventListener('change', onChange)
     document.removeEventListener('pointerover', onPointerOver)
     document.removeEventListener('pointerout', onPointerOut)
+    document.removeEventListener('scroll', onHeatScroll, true)
     renderedLayer = null
     for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${HOME_STUDIO_ID}`))) {
       if (ownsLayer && cur.closest('.dsh-frostbloom-overlay') === null) cur.remove()

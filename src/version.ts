@@ -4,8 +4,60 @@
  * 两条都只读、都带缓存、都静默失败 —— 一个主题插件不该因为网络问题影响 DSH 启动。
  * DSH 侧结果缓存在 sessionStorage 6 小时（DSH_CACHE_TTL_MS）。
  */
-import { PLUGIN_ID, PLUGIN_VERSION } from './meta.js'
+import { PLUGIN_VERSION } from './meta.js'
 import { tr } from './lang.js'
+
+const THEME_REPO = 'Nidhogg-odin/dsh-frostbloom-theme'
+const THEME_RELEASE_API = `https://api.github.com/repos/${THEME_REPO}/releases/latest`
+const THEME_COMMIT_API = `https://api.github.com/repos/${THEME_REPO}/commits/`
+const THEME_RELEASES_PAGE = `https://github.com/${THEME_REPO}/releases`
+
+export type FrostbloomRelease = { version: string; sha: string; url: string }
+
+/**
+ * 从 GitHub Releases 取最新正式版及其完整 commit SHA。
+ *
+ * 自动更新（pluginManager.updateBundle）对 git 安装要求 `github:owner/repo#<40 位 SHA>`，
+ * 所以标签名不够，必须把 tag 解析到 commit。解析失败时返回 null —— 宁可不提示更新，
+ * 也不把一个注定装不上的 spec 交给宿主的更新器。
+ */
+export async function fetchLatestGitHubRelease(signal?: AbortSignal): Promise<FrostbloomRelease | null> {
+  try {
+    const response = await fetch(THEME_RELEASE_API, {
+      cache: 'no-store',
+      signal,
+      headers: { Accept: 'application/vnd.github+json' },
+    })
+    if (!response.ok || signal?.aborted) return null
+    const release = await response.json()
+    if (!release || release.draft || release.prerelease) return null
+    const tag = typeof release.tag_name === 'string' ? release.tag_name.trim() : ''
+    const version = normalizeSemver(tag)
+    if (!version) return null
+    const target = typeof release.target_commitish === 'string' && /^[0-9a-f]{40}$/i.test(release.target_commitish)
+      ? release.target_commitish
+      : ''
+    let sha = target
+    if (!sha) {
+      const commit = await fetch(THEME_COMMIT_API + encodeURIComponent(tag), {
+        cache: 'no-store',
+        signal,
+        headers: { Accept: 'application/vnd.github+json' },
+      })
+      if (!commit.ok || signal?.aborted) return null
+      const info = await commit.json()
+      sha = typeof info?.sha === 'string' && /^[0-9a-f]{40}$/i.test(info.sha) ? info.sha : ''
+    }
+    if (!sha) return null
+    return {
+      version,
+      sha,
+      url: typeof release.html_url === 'string' && release.html_url ? release.html_url : THEME_RELEASES_PAGE,
+    }
+  } catch {
+    return null
+  }
+}
 
 /** npm 上最新版本（异步拉取，null=未知/失败） */
 /**
@@ -79,15 +131,11 @@ export let latestVersion = null
  */
 
 /* ═══ 版本 / 更新检测 ═══════════════════════════════════════════ */
-/** 从 npm registry 拉最新版，仅作版本对比（离线/网络失败静默，只显示当前版）。 */
+/** 从 GitHub Releases 拉最新版，仅作版本对比（离线/网络失败静默，只显示当前版）。 */
 export async function checkUpdate(signal?: AbortSignal) {
-  try {
-    const r = await fetch('https://registry.npmjs.org/dsh-frostbloom-theme/latest', { cache: 'no-store', signal })
-    if (!r.ok || signal?.aborted) return
-    const d = await r.json()
-    if (signal?.aborted) return
-    latestVersion = (d && d.version) || null
-  } catch { /* 忽略：显示当前版即可 */ }
+  const release = await fetchLatestGitHubRelease(signal)
+  if (signal?.aborted) return
+  latestVersion = release?.version || null
   if (!signal?.aborted) refreshUpdateBadge()
 }
 

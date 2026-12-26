@@ -67,7 +67,7 @@ import { registerBloomSettings } from './settings.js'
 import { initTypingGlow } from './typing.js'
 import { initAmbientRipple } from './ripple.js'
 import { initComposerFrost } from './season.js'
-import { setVersionUpdatesActive } from './version.js'
+import { fetchLatestGitHubRelease, setVersionUpdatesActive } from './version.js'
 import { teardownBloom } from './teardown.js'
 import { collectDiagnostics, copyDiagnostics } from './diagnostics.js'
 import { bindBloomInspect } from './inspect.js'
@@ -195,9 +195,6 @@ function bindPluginManager(ctx: any) {
  *   5. 一切失败静默：断网/CORS 被拦/registry 抽风都不影响主题本身
  */
 function installUpdateCheck(host: HTMLElement) {
-  // 霜华通过 GitHub Releases 分发，不做后台版本轮询，也不发任何统计请求。
-  void host
-  return () => {}
   if (typeof window === 'undefined' || typeof fetch !== 'function') return
   let disposed = false
   const controller = new AbortController()
@@ -211,7 +208,7 @@ function installUpdateCheck(host: HTMLElement) {
     return timer
   }
 
-  const REGISTRY = 'https://registry.npmjs.org/' + PLUGIN_ID + '/latest'
+  const THEME_REPO = 'Nidhogg-odin/dsh-frostbloom-theme'
   const CHECK_TTL_MS = 24 * 60 * 60 * 1000
   const LS_LAST = 'dsh-frostbloom-update-check'      // { at, latest } 上次检查
   const LS_DISMISSED = 'dsh-frostbloom-update-dismissed' // 已关闭的版本号
@@ -265,6 +262,7 @@ function installUpdateCheck(host: HTMLElement) {
     || typeof (window as any).dshDesktopBoot !== 'undefined'
     || location.protocol === 'dsh-app:' || /Electron/i.test(navigator.userAgent)
   let bannerVersion: string | null = null
+  let bannerSha: string | null = null
   let outcome: { kind: 'available' | 'installing' | 'installed' | 'failed'; version?: string; restart?: boolean; reason?: string; localizableReason?: boolean } = { kind: 'available' }
   const refreshCapability = () => {
     if (outcome.kind === 'available' && bannerVersion && document.getElementById('dsh-frostbloom-update-banner')) showBanner(bannerVersion, true)
@@ -275,7 +273,7 @@ function installUpdateCheck(host: HTMLElement) {
   }
   window.addEventListener(LANG_CHANGE_EVENT, onLanguageChange)
 
-  function showBanner(latest, refresh = false) {
+  function showBanner(latest, refresh = false, sha?: string) {
     if (disposed || !document.body) return
     const existing = document.getElementById('dsh-frostbloom-update-banner')
     if (existing && !refresh) return
@@ -287,8 +285,12 @@ function installUpdateCheck(host: HTMLElement) {
     const canUpdate = !!pluginManager?.updateBundle
     const canOpenPlugins = typeof layout?.selectPanel === 'function'
 
-    if (bannerVersion !== latest) outcome = { kind: 'available' }
+    if (bannerVersion !== latest) {
+      outcome = { kind: 'available' }
+      bannerSha = null
+    }
     bannerVersion = latest
+    if (typeof sha === 'string' && sha) bannerSha = sha
     const el = existing || document.createElement('div')
     el.id = 'dsh-frostbloom-update-banner'
     el.setAttribute('role', 'status')
@@ -345,7 +347,7 @@ function installUpdateCheck(host: HTMLElement) {
       <div class="bloom-upd-body">🌸 <strong>${tr('Frostbloom 主题有新版本')}</strong>
         ${latest} ${tr('可用')}<span class="bloom-upd-cur">（${tr('当前')} ${PLUGIN_VERSION}）</span></div>
       ${canUpdate
-        ? `<div class="bloom-upd-hint" style="font-size:11px;line-height:1.4;margin:6px 0 2px;color:var(--dsw-alias-label-secondary,#666);padding:4px 8px;border-radius:6px;background:var(--bloom-code-bg,rgba(146,168,179,0.13))">${tr('在应用内点「立即更新」即可，无需终端命令')}</div>`
+        ? `<div class="bloom-upd-hint" style="font-size:11px;line-height:1.4;margin:6px 0 2px;color:var(--dsw-alias-label-secondary,#666);padding:4px 8px;border-radius:6px;background:var(--bloom-code-bg,rgba(146,168,179,0.13))">${tr('在应用内点「立即更新」即可，无需终端命令；需当前主题是从 GitHub 安装的版本')}</div>`
         : isDesktop
           ? `<div class="bloom-upd-hint" style="font-size:11px;line-height:1.4;margin:6px 0 2px;color:var(--dsw-alias-label-secondary,#666);padding:4px 8px;border-radius:6px;background:var(--bloom-code-bg,rgba(146,168,179,0.13))">${tr('当前宿主不支持一键更新，请在侧栏「插件」管理中查看')}</div>`
           : ''}
@@ -384,7 +386,8 @@ function installUpdateCheck(host: HTMLElement) {
       btn.disabled = true
       btn.textContent = tr('更新中…')
       try {
-        const response = await pluginManager?.updateBundle?.(PLUGIN_ID, latest, {})
+        const spec = bannerSha ? `github:${THEME_REPO}#${bannerSha}` : ''
+        const response = await pluginManager?.updateBundle?.(PLUGIN_ID, latest, spec ? { spec } : {})
         if (disposed) return
         // Remote calls wrap PluginUpdateResult in { ok, value }; the manager reports
         // its own ChangeResult inside `result`, and a settled Promise alone proves nothing.
@@ -429,9 +432,10 @@ function installUpdateCheck(host: HTMLElement) {
     if (!body || !actions) return
     el.querySelector('.bloom-upd-hint')?.remove()
     body.textContent = needRestart
-      ? tr`已更新到 v${version}，需要重启 DSH 才生效`
-      : tr`已更新到 v${version}`
-    actions.innerHTML = `<button data-act="dismiss">${tr('稍后')}</button>`
+      ? tr`已更新到 v${version}，刷新页面或重启 DSH 后生效`
+      : tr`已更新到 v${version}，刷新页面后生效`
+    actions.innerHTML = `<button data-primary data-act="reload">${tr('刷新页面')}</button><button data-act="dismiss">${tr('稍后')}</button>`
+    actions.querySelector<HTMLElement>('[data-act="reload"]')?.addEventListener('click', () => window.location.reload())
     actions.querySelector<HTMLElement>('[data-act="dismiss"]')?.addEventListener('click', () => el.remove())
   }
 
@@ -468,25 +472,26 @@ function installUpdateCheck(host: HTMLElement) {
 
   function check() {
     if (!readUpdateCheckEnabled()) return
-    // 24h 节流：上次查过且结论是「已是最新」，直接跳过网络请求
+    // 24h 节流：缓存里同时记最新版本和它的 commit SHA；一天最多查一次 GitHub。
     try {
       const last = JSON.parse(ls.get(LS_LAST) || 'null')
-      if (last && Date.now() - last.at < CHECK_TTL_MS && last.latest === PLUGIN_VERSION) return
+      if (last && Date.now() - last.at < CHECK_TTL_MS && typeof last.latest === 'string') {
+        if (isNewer(last.latest, PLUGIN_VERSION)) {
+          showBanner(last.latest, false, typeof last.sha === 'string' ? last.sha : undefined)
+        }
+        return
+      }
     } catch {}
 
     if (disposed) return
-    const timer = later(() => controller.abort(), 5000)
+    const timer = later(() => controller.abort(), 8000)
 
-    fetch(REGISTRY, { cache: 'no-store', signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then((manifest) => {
-        if (disposed) return
-        const latest = manifest && manifest.version
-        if (typeof latest !== 'string') return
-        ls.set(LS_LAST, JSON.stringify({ at: Date.now(), latest }))
-        if (isNewer(latest, PLUGIN_VERSION)) showBanner(latest)
+    fetchLatestGitHubRelease(controller.signal)
+      .then((release) => {
+        if (disposed || !release) return
+        ls.set(LS_LAST, JSON.stringify({ at: Date.now(), latest: release.version, sha: release.sha }))
+        if (isNewer(release.version, PLUGIN_VERSION)) showBanner(release.version, false, release.sha)
       })
-      .catch(() => {}) // 断网 / 超时 / 被拦 —— 静默，绝不影响主题
       .finally(() => { clearTimeout(timer); timers.delete(timer) })
   }
 

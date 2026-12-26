@@ -7,7 +7,34 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
-const changelog = { version: pkg.version, items: [] }
+
+/** 从 CHANGELOG.md 取当前版本的条目，供菜单里的「本版更新」展示。 */
+function readCurrentChangelog(version) {
+  const source = readFileSync('CHANGELOG.md', 'utf8')
+  const sections = source.split(/^## /m).slice(1)
+  const section = sections.find((s) => s.split(/\s/, 1)[0] === version)
+  const items = []
+  if (!section) return { version, items }
+  let kind = 'other'
+  for (const line of section.split(/\r?\n/)) {
+    const heading = line.match(/^###\s+(.+?)\s*$/)
+    if (heading) {
+      const title = heading[1]
+      kind = /新增|添加/.test(title) ? 'feat' : /修复|修正|解决/.test(title) ? 'fix' : /回退/.test(title) ? 'revert' : 'other'
+      continue
+    }
+    const bullet = line.match(/^-\s+(.+?)\s*$/)
+    if (!bullet || items.length >= 8) continue
+    const text = bullet[1]
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .trim()
+    if (text) items.push({ kind, text })
+  }
+  return { version, items }
+}
+const changelog = readCurrentChangelog(pkg.version)
 const define = {
   __BLOOM_PREVIEW__: '""',
 }

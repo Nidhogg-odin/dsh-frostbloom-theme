@@ -1,9 +1,11 @@
 /* ------------------------------------------------------------------ *
- * Frostbloom winter snow v5
+ * Frostbloom winter snow v9
  *
- *  - A thick, continuous snow blanket covering the whole top rim of the
- *    composer card (Claude-style), with soft drifts and overhanging
- *    rounded ends, growing slowly from zero.
+ *  - A thin, continuous snow blanket covering the whole top rim of the
+ *    composer card (Claude-style), with soft drifts that feather smoothly
+ *    into both ends.  Each end quietly piles up a little extra overhang;
+ *    when it gets too deep the shoulder lets go and sheds a small cascade
+ *    down the side, then slowly fills back in.
  *  - Sparse, quiet micro-snow: tiny soft dots far away, a few slowly
  *    rotating six-armed crystals in the foreground. The dark palette
  *    stays white; the light palette uses frost-blue flakes so they are
@@ -23,7 +25,10 @@
 
 const SNOW_KEY = 'dsh-frostbloom-snow';
 const SNOW_ID = 'dsh-frostbloom-snow';
-const GROW_SECONDS = 25;
+const END_FILL_SLIDE_AT = 0.82;
+const END_BANK_SLIDE_AT = 0.78;
+const END_SLIDE_MS = 1150;
+const DEPOSIT_SIGMA = 3.6;
 const TAU = Math.PI * 2;
 
 interface Palette {
@@ -90,6 +95,17 @@ function makePalette(dark: boolean): Palette {
       };
 }
 
+interface EndBank {
+  side: -1 | 1;
+  mask: Float32Array;
+  bankMax: number;
+  sliding: number;
+  slideTotal: number;
+  drop: Float32Array | null;
+  dust: number;
+  slides: number;
+}
+
 interface Surface {
   el: HTMLElement;
   x: number;
@@ -101,8 +117,10 @@ interface Surface {
   bins: number;
   heights: Float32Array;
   profile: Float32Array;
+  settle: Float32Array;
   maxH: number;
   seed: number;
+  ends: EndBank[];
 }
 
 interface Flake {
@@ -167,9 +185,22 @@ interface SnowDebug {
     particles: number;
     flakeMix: { total: number; crystals: number; chunks: number; powder: number };
     liftedMix: { total: number; powder: number; flakes: number; chunks: number };
+    landed: number;
+    ends: {
+      side: 'left' | 'right';
+      bank: number;
+      bankMax: number;
+      fill: number;
+      sliding: boolean;
+      slides: number;
+    }[];
   };
   snap(): void;
+  advance(ms: number): void;
   simulatePress(on: boolean, x: number, y: number): void;
+  depositAt(x: number, amount: number): void;
+  heights(): number[];
+  profile(): number[];
 }
 
 interface Puff {
@@ -196,7 +227,7 @@ const hash01 = (n: number) => {
 };
 const rgba = (rgb: string, a: number) => `rgba(${rgb},${clamp(a, 0, 1).toFixed(3)})`;
 
-const snowDepthFor = (width: number) => clamp(width * 0.054, 22, 50);
+const snowDepthFor = (width: number) => clamp(width * 0.039, 18, 34);
 const capPadOf = (radius: number) => clamp(radius * 0.40 + 2, 5, 22);
 const makeProfile = (bins: number, maxH: number, seed: number): Float32Array => {
   const a = new Float32Array(bins);
@@ -215,6 +246,59 @@ const makeProfile = (bins: number, maxH: number, seed: number): Float32Array => 
     a[i] = Math.max(0, maxH * ends * clamp(swell, 0.82, 1.02));
   }
   return a;
+};
+
+const makeSettle = (bins: number, seed: number): Float32Array => {
+  const a = new Float32Array(bins);
+  let sum = 0;
+  for (let i = 0; i < bins; i++) {
+    const u = i / Math.max(1, bins - 1);
+    // Some patches catch snow faster than others, so the blanket fills in
+    // unevenly instead of the whole slab creeping up in lockstep.
+    const v = clamp(
+      1 +
+        0.22 * Math.sin(u * 7.1 + seed * 1.4) +
+        0.14 * Math.sin(u * 15.3 + seed * 2.2 + 0.5) +
+        0.07 * Math.sin(u * 31 + seed * 0.7),
+      0.68,
+      1.32,
+    );
+    a[i] = v;
+    sum += v;
+  }
+  const mean = sum / Math.max(1, bins);
+  for (let i = 0; i < bins; i++) a[i] /= mean;
+  return a;
+};
+
+const makeEndBanks = (bins: number, maxH: number, seed: number): EndBank[] => {
+  const mk = (side: -1 | 1, center: number, spread: number): EndBank => {
+    const mask = new Float32Array(bins);
+    for (let i = 0; i < bins; i++) {
+      const u = i / Math.max(1, bins - 1);
+      const v = side < 0 ? u : 1 - u;
+      // Zero exactly at the rim; the unstable pile lives just inside the
+      // rounded corner. Slightly different centres/spreads on the two sides
+      // keep the drifts from looking mirrored.
+      const edge = smoothstep(0, 0.06, v);
+      const mound = Math.exp(-(((v - center) / spread) ** 2));
+      mask[i] = edge * mound;
+    }
+    return {
+      side,
+      mask,
+      bankMax: maxH * 0.26,
+      sliding: 0,
+      slideTotal: 0,
+      drop: null,
+      dust: 0,
+      slides: 0,
+    };
+  };
+  return [
+    mk(-1, 0.052 + hash01(seed + 3) * 0.010, 0.036 + hash01(seed + 11) * 0.006),
+    mk(1, 0.052 + hash01(seed + 5) * 0.010, 0.036 + hash01(seed + 13) * 0.006),
+  ];
 };
 
 export function initSnow(): SnowController | undefined {
@@ -305,6 +389,7 @@ export function initSnow(): SnowController | undefined {
 
   let surface: Surface | null = null;
   let flakes: Flake[] = [];
+  let landed = 0;
   const powder: Powder[] = [];
   const puffs: Puff[] = [];
 
@@ -386,6 +471,7 @@ export function initSnow(): SnowController | undefined {
     const maxH = snowDepthFor(r.width);
     const seed = Math.random() * Math.PI * 2;
     const profile = makeProfile(bins, maxH, seed);
+    const settle = makeSettle(bins, seed);
     const heights = new Float32Array(bins);
     for (let i = 0; i < bins; i++) heights[i] = profile[i] * 0.02;
     return {
@@ -399,8 +485,10 @@ export function initSnow(): SnowController | undefined {
       bins,
       heights,
       profile,
+      settle,
       maxH,
       seed,
+      ends: makeEndBanks(bins, maxH, seed),
     };
   };
 
@@ -443,14 +531,18 @@ export function initSnow(): SnowController | undefined {
       s.bins = newBins;
       s.heights = next;
       s.profile = makeProfile(newBins, newMax, s.seed);
+      s.settle = makeSettle(newBins, s.seed);
       s.maxH = newMax;
-      for (let i = 0; i < newBins; i++) {
-        const cap = s.profile[i] * 1.16 + 3;
-        if (s.heights[i] > cap) s.heights[i] = cap;
-      }
+      s.ends = makeEndBanks(newBins, newMax, s.seed);
     } else if (Math.abs(snowDepthFor(r.width) - s.maxH) > 0.25) {
       s.maxH = snowDepthFor(r.width);
       s.profile = makeProfile(s.bins, s.maxH, s.seed);
+      s.ends = makeEndBanks(s.bins, s.maxH, s.seed);
+    }
+    for (let i = 0; i < s.bins; i++) {
+      let cap = s.profile[i] ?? 0;
+      for (const e of s.ends) cap += e.bankMax * (e.mask[i] ?? 0);
+      if ((s.heights[i] ?? 0) > cap) s.heights[i] = cap;
     }
     s.w = r.width;
   };
@@ -510,18 +602,73 @@ export function initSnow(): SnowController | undefined {
     return lerp(a, b, t);
   };
 
+  const bankCapAt = (s: Surface, i: number): number => {
+    let v = 0;
+    for (const e of s.ends) v += e.bankMax * (e.mask[i] ?? 0);
+    return v;
+  };
+
+  const capAt = (s: Surface, i: number): number =>
+    (s.profile[i] ?? 0) + bankCapAt(s, i);
+
+  const endFill = (s: Surface, e: EndBank): number => {
+    let wsum = 0;
+    let hsum = 0;
+    for (let i = 0; i < s.bins; i++) {
+      const m = e.mask[i] ?? 0;
+      if (m < 0.12) continue;
+      const p = s.profile[i] ?? 0;
+      if (p < 0.8) continue;
+      wsum += m;
+      hsum += m * Math.min(1, (s.heights[i] ?? 0) / p);
+    }
+    return wsum > 1e-4 ? hsum / wsum : 1;
+  };
+
+  // What the shoulder's overhang would be right now, expressed on the same
+  // 0..bankMax scale as the heap that can still settle there.  Landing flakes
+  // are the only thing that raises it (there is no timer-driven fill).
+  const endBankNow = (s: Surface, e: EndBank): number => {
+    let wsum = 0;
+    let msum = 0;
+    let m2 = 0;
+    for (let i = 0; i < s.bins; i++) {
+      const m = e.mask[i] ?? 0;
+      if (m < 0.08) continue;
+      const ex = Math.max(0, (s.heights[i] ?? 0) - (s.profile[i] ?? 0));
+      wsum += m * ex;
+      msum += m;
+      m2 += m * m;
+    }
+    if (msum <= 1e-4 || m2 <= 1e-4) return 0;
+    return Math.min(e.bankMax, wsum / m2);
+  };
+
+  const resetEndBanks = (s: Surface): void => {
+    for (const e of s.ends) {
+      e.sliding = 0;
+      e.slideTotal = 0;
+      e.drop = null;
+      e.dust = 0;
+    }
+  };
+
   const addSnow = (s: Surface, x: number, amount: number): void => {
     const { left, span } = capSpan(s);
     if (span <= 0) return;
-    const u = clamp((x - left) / span, 0, 1);
-    const idx = clamp(Math.round(u * (s.bins - 1)), 0, s.bins - 1);
-    const cap = s.profile[idx] * 1.15 + 2.4;
-    s.heights[idx] = Math.min(cap, (s.heights[idx] ?? 0) + amount);
-    for (const d of [-2, -1, 1, 2]) {
-      const j = idx + d;
-      if (j < 0 || j >= s.bins) continue;
-      const capJ = s.profile[j] * 1.15 + 2.4;
-      s.heights[j] = Math.min(capJ, (s.heights[j] ?? 0) + amount * 0.22);
+    const center = clamp((x - left) / span, 0, 1) * (s.bins - 1);
+    const i0 = Math.max(0, Math.floor(center - 3 * DEPOSIT_SIGMA));
+    const i1 = Math.min(s.bins - 1, Math.ceil(center + 3 * DEPOSIT_SIGMA));
+    const ci = clamp(Math.round(center), 0, s.bins - 1);
+    const drift = 1 + 0.35 * Math.max(s.ends[0].mask[ci] ?? 0, s.ends[1].mask[ci] ?? 0);
+    for (let i = i0; i <= i1; i++) {
+      const g = Math.exp(-0.5 * ((i - center) / DEPOSIT_SIGMA) ** 2);
+      if (g < 0.02) continue;
+      const cap = capAt(s, i);
+      const h = s.heights[i] ?? 0;
+      if (h >= cap) continue;
+      const gain = s.settle[i] ?? 1;
+      s.heights[i] = Math.min(cap, h + amount * g * gain * drift);
     }
   };
 
@@ -571,7 +718,9 @@ export function initSnow(): SnowController | undefined {
       y: randomY ? Math.random() * h : -12 - Math.random() * 30,
       r,
       baseVx: (Math.random() - 0.5) * 5,
-      vy: 7 + depth * 15 + Math.random() * 5,
+      // A little quicker than before so the density of visible snowfall reads
+      // clearly against the cap it is actually building.
+      vy: 13 + depth * 34 + Math.random() * 8,
       swayAmp: 4 + depth * 9,
       swaySpeed: 0.3 + Math.random() * 0.6,
       phase: Math.random() * TAU,
@@ -707,6 +856,29 @@ export function initSnow(): SnowController | undefined {
     });
   };
 
+  // Bigger soft clumps released when the blanket is swept by hand: a whole
+  // flake of compacted snow lets go, slides down over the composer and fades.
+  const addSweepChunk = (x: number, y: number, vx: number, vy: number, size = 1): void => {
+    if (powder.length >= 1100) powder.shift();
+    powder.push({
+      x,
+      y,
+      vx,
+      vy,
+      age: 0,
+      life: rand(0.85, 1.55) * 1000,
+      r: rand(2.2, 5.0) * size,
+      spin: Math.random() * TAU,
+      vspin: rand(-2.6, 2.6),
+      sway: rand(2, 9),
+      phase: Math.random() * TAU,
+      alpha: rand(0.74, 0.96),
+      crystal: false,
+      clump: true,
+      gravity: rand(380, 520),
+    });
+  };
+
   const typingLift = (x: number, power = 1): void => {
     const s = surface;
     if (!s) return;
@@ -736,6 +908,7 @@ export function initSnow(): SnowController | undefined {
         any += take;
       }
     }
+    resetEndBanks(s);
     if (any < 0.2) return;
     const n = clamp(Math.floor(span / 58), 8, 16);
     for (let k = 0; k < n; k++) {
@@ -1068,19 +1241,100 @@ export function initSnow(): SnowController | undefined {
 
   /* ---------------------------- updates ---------------------------- */
 
+  const shedEndSnow = (s: Surface, e: EndBank): void => {
+    const dir = e.side;
+    const edgeX = dir < 0 ? s.x : s.x + s.w;
+    const n = 2 + (Math.random() < 0.45 ? 1 : 0);
+    for (let j = 0; j < n; j++) {
+      if (powder.length >= 1100) powder.shift();
+      const roll = Math.random();
+      const crystal = roll > 0.985;
+      const clump = !crystal && roll > 0.66;
+      // A thin ribbon along the outer shoulder lets go and slides off the
+      // corner; emit from the outside 5% of the drift, biased outward.
+      const inward = Math.random() * Math.min(46, s.w * 0.055);
+      const x = edgeX - dir * inward;
+      const top = baseYAt(s, x) - heightAt(s, x) + 1;
+      powder.push({
+        x: x + rand(-3, 3),
+        y: top + rand(-1, 2),
+        vx: dir * rand(2, 16) + rand(-5, 5),
+        vy: rand(-18, 8) + (clump ? 4 : 0),
+        age: 0,
+        life: (clump ? rand(0.55, 1.05) : rand(0.45, 0.9)) * 1000,
+        r: crystal ? rand(0.75, 1.25) : clump ? rand(0.8, 1.55) : rand(0.34, 0.9),
+        spin: Math.random() * TAU,
+        vspin: rand(-2.4, 2.4),
+        sway: rand(3, 12),
+        phase: Math.random() * TAU,
+        alpha: rand(0.6, 0.95),
+        crystal,
+        clump,
+        gravity: crystal ? 40 : clump ? 220 : 175,
+      });
+    }
+    if (Math.random() < 0.18) {
+      addPuff(
+        edgeX - dir * rand(0, 10),
+        s.y + cornerRadiusAt(s) + rand(0, 8),
+        0.42,
+        0.85,
+      );
+    }
+  };
+
+  const startEndSlide = (s: Surface, e: EndBank): void => {
+    const drop = new Float32Array(s.bins);
+    for (let i = 0; i < s.bins; i++) {
+      const m = e.mask[i] ?? 0;
+      if (m < 0.012) continue;
+      const base = s.profile[i] ?? 0;
+      const h = s.heights[i] ?? 0;
+      const extra = Math.max(0, h - base);
+      // Remove the whole unstable overhang and shave a small bite out of the
+      // rounded shoulder underneath so the end visibly slumps, then regrows.
+      drop[i] = Math.min(h, extra * 0.95 + base * 0.12 * m);
+    }
+    e.drop = drop;
+    e.slideTotal = END_SLIDE_MS;
+    e.sliding = END_SLIDE_MS;
+    e.dust = 30;
+    e.slides++;
+    const x = e.side < 0 ? s.x + 7 : s.x + s.w - 7;
+    addPuff(x, baseYAt(s, x) - heightAt(s, x) + 1, 0.48, 0.9);
+  };
+
   const updateSnow = (dt: number): void => {
     const s = surface;
     if (!s) return;
-    const sec = dt / 1000;
-    for (let i = 0; i < s.bins; i++) {
-      const target = s.profile[i];
-      const h = s.heights[i];
-      if (h < target) {
-        const next = h + (target / GROW_SECONDS) * sec;
-        s.heights[i] = Math.min(target, next);
-      } else if (h > target) {
-        const excess = h - target;
-        s.heights[i] = target + excess * Math.exp(-sec * 0.10);
+    // No hidden uniform growth any more: flakes landing on the cap are the
+    // only source of new snow.  Only the two end heaps are allowed to slump;
+    // the middle of the blanket never slides.
+    for (const e of s.ends) {
+      if (e.sliding > 0) continue;
+      if (endFill(s, e) < END_FILL_SLIDE_AT) continue;
+      if (endBankNow(s, e) < e.bankMax * END_BANK_SLIDE_AT) continue;
+      startEndSlide(s, e);
+    }
+
+    for (const e of s.ends) {
+      if (e.sliding <= 0 || !e.drop) continue;
+      const step = Math.min(dt, e.sliding);
+      const k = step / Math.max(1, e.slideTotal);
+      for (let i = 0; i < s.bins; i++) {
+        const d = e.drop[i] ?? 0;
+        if (d > 0) s.heights[i] = Math.max(0, (s.heights[i] ?? 0) - d * k);
+      }
+      e.sliding -= step;
+      e.dust += step;
+      while (e.dust >= 72) {
+        e.dust -= 72;
+        shedEndSnow(s, e);
+      }
+      if (e.sliding <= 0) {
+        e.sliding = 0;
+        e.drop = null;
+        e.dust = 0;
       }
     }
   };
@@ -1122,7 +1376,13 @@ export function initSnow(): SnowController | undefined {
         if (span > 0 && p.x >= left && p.x <= left + span) {
           const top = baseYAt(s, p.x) - heightAt(s, p.x);
           if (prevY <= top + 1 && p.y >= top) {
-            if (Math.random() < 0.36) addSnow(s, p.x, 0.05 + Math.random() * 0.08);
+            const amount =
+              2.2 + p.depth * 6.6 + (p.crystal ? 2.0 : p.chunk ? 1.5 : 0);
+            addSnow(s, p.x, amount);
+            landed++;
+            if (Math.random() < 0.34) {
+              addPowder(p.x + rand(-4, 4), top, 0.55, 0.55, 0.45);
+            }
             resetFlake(p);
             continue;
           }
@@ -1239,10 +1499,76 @@ export function initSnow(): SnowController | undefined {
       dy = y1 - y0;
     }
     const steps = Math.max(1, Math.ceil(dist / 6));
+    if (!pressed) {
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        pushSnow(s, x0 + dx * t, y0 + dy * t, pointerVx, pointerVy, false);
+      }
+      return;
+    }
+
+    // Pressed drag: like brushing the snow off a railing.  The stroke keeps a
+    // very thin base rim (so the input never looks naked), throws fine powder
+    // and lets compacted clumps slide down in front of the composer.  It
+    // refills later from the same falling snow as the rest of the blanket.
+    let leftX = Infinity;
+    let rightX = -Infinity;
+    let topSum = 0;
+    let topCount = 0;
+    let removed = 0;
+    const yLo = s.y - s.maxH - 40;
+    const yHi = s.y + cornerRadiusAt(s) + 14;
+    const binW = s.w / Math.max(1, s.bins - 1);
+    const sigma = Math.max(1.2, 13 / Math.max(0.5, binW));
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      pushSnow(s, x0 + dx * t, y0 + dy * t, pointerVx, pointerVy, pressed);
+      const px = x0 + dx * t;
+      const py = y0 + dy * t;
+      if (py < yLo || py > yHi) continue;
+      if (px < s.x - 10 || px > s.x + s.w + 10) continue;
+      const hBefore = heightAt(s, px);
+      if (hBefore < 0.4) continue;
+      topSum += baseYAt(s, px) - hBefore;
+      topCount++;
+      if (px < leftX) leftX = px;
+      if (px > rightX) rightX = px;
+      const xi = clamp((px - s.x) / s.w, 0, 1) * (s.bins - 1);
+      const i0 = Math.max(0, Math.floor(xi - 3 * sigma));
+      const i1 = Math.min(s.bins - 1, Math.ceil(xi + 3 * sigma));
+      for (let j = i0; j <= i1; j++) {
+        const g = Math.exp(-0.5 * ((j - xi) / sigma) ** 2);
+        if (g < 0.015) continue;
+        const h = s.heights[j] ?? 0;
+        const rim = (s.profile[j] ?? 0) * 0.085;
+        const excess = h - rim;
+        if (excess <= 0) continue;
+        const take = Math.max(excess * 0.62 * g, Math.min(excess, 4.2 * g));
+        if (take > 0) {
+          s.heights[j] = h - take;
+          removed += take;
+        }
+      }
     }
+    if (!(removed > 0.15) || !Number.isFinite(leftX)) return;
+    const cx = (leftX + rightX) / 2;
+    const cy = topSum / Math.max(1, topCount);
+    const power = clamp(0.75 + removed / 42, 0.75, 1.8);
+    spraySnow(cx, cy + 2, power, pointerVx, pointerVy, true);
+    addPowder(cx + rand(-18, 18), cy + 1, 4 + Math.min(10, Math.round(removed / 12)), 0.95 + power * 0.1, 1.35);
+    if (Math.random() < 0.8) addPuff(cx + rand(-24, 24), cy + 1, 0.55 * power, 1.15);
+    const nBig = clamp(Math.round(removed / 55), 1, 5);
+    for (let k = 0; k < nBig; k++) {
+      const px = clamp(lerp(leftX, rightX, (k + Math.random()) / Math.max(1, nBig)), s.x + 5, s.x + s.w - 5);
+      const topNow = baseYAt(s, px) - heightAt(s, px);
+      addSweepChunk(
+        px + rand(-3, 3),
+        topNow + rand(1, 5),
+        pointerVx * rand(0.08, 0.2) + rand(-22, 22),
+        rand(-55, 8),
+        rand(0.85, 1.15),
+      );
+    }
+    return;
   };
 
   const editableInside = (target: EventTarget | null): HTMLElement | null => {
@@ -1478,7 +1804,7 @@ export function initSnow(): SnowController | undefined {
     canvas.width = Math.max(1, Math.round(w * dpr));
     canvas.height = Math.max(1, Math.round(h * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const target = clamp(Math.round((w * h) / 19000), 44, 120);
+    const target = clamp(Math.round((w * h) / 12000), 52, 180);
     if (flakes.length < target) {
       while (flakes.length < target) flakes.push(makeFlake(true));
     } else if (flakes.length > target) {
@@ -1495,6 +1821,7 @@ export function initSnow(): SnowController | undefined {
     const s = surface;
     if (!s) return;
     for (let i = 0; i < s.bins; i++) s.heights[i] = s.profile[i];
+    resetEndBanks(s);
   };
 
   const frame = (t: number): void => {
@@ -1562,6 +1889,7 @@ export function initSnow(): SnowController | undefined {
       try { localStorage.setItem(SNOW_KEY, enabled ? 'on' : 'off'); } catch { /* ignore */ }
       if (enabled && surface) {
         for (let i = 0; i < surface.bins; i++) surface.heights[i] = surface.profile[i] * 0.02;
+        resetEndBanks(surface);
       }
       if (!enabled) {
         powder.length = 0;
@@ -1647,18 +1975,39 @@ export function initSnow(): SnowController | undefined {
           flakes: powder.filter((q) => q.crystal).length,
           chunks: powder.filter((q) => q.clump).length,
         },
+        landed,
+        ends: s
+          ? s.ends.map((e) => ({
+              side: e.side < 0 ? ('left' as const) : ('right' as const),
+              bank: endBankNow(s, e),
+              bankMax: e.bankMax,
+              fill: endFill(s, e),
+              sliding: e.sliding > 0,
+              slides: e.slides,
+            }))
+          : [],
       };
     },
     snap: () => {
       const s = surface;
       if (!s) return;
       for (let i = 0; i < s.bins; i++) s.heights[i] = s.profile[i];
+      resetEndBanks(s);
+    },
+    advance: (ms: number) => {
+      const total = Math.max(0, Math.min(120000, ms));
+      for (let t = 0; t < total; t += 16) updateSnow(16);
     },
     simulatePress: (on: boolean, x: number, y: number) => {
       ptr.down = on;
       const s = surface;
       ptr.snowDown = !!(on && s && contactInfo(s, x, y));
     },
+    depositAt: (x: number, amount: number) => {
+      if (surface) addSnow(surface, x, clamp(amount, 0, 40));
+    },
+    heights: () => (surface ? Array.from(surface.heights) : []),
+    profile: () => (surface ? Array.from(surface.profile) : []),
   };
 
   return snowController;

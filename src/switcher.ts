@@ -162,6 +162,7 @@ const ICON_STAR = icon('<path d="m7 1.3 1.7 3.5 3.8.6-2.8 2.7.7 3.9L7 10.2l-3.4 
 const ICON_CHAT = icon('<path d="M12.1 8.1a1.8 1.8 0 0 1-1.8 1.8H5.6L2.9 12.1V3.7a1.8 1.8 0 0 1 1.8-1.8h5.6a1.8 1.8 0 0 1 1.8 1.8z"/>')
 const ICON_DIAGNOSE = icon('<rect x="2.8" y="2.5" width="8.4" height="9.5" rx="1.6"/><path d="M5 2.5V1.5a.8.8 0 0 1 .8-.8h1.6a.8.8 0 0 1 .8.8v1M5 6h4M5 8.5h2.5"/>')
 const ICON_SHARE = icon('<circle cx="10.5" cy="3.3" r="1.6"/><circle cx="3.5" cy="7" r="1.6"/><circle cx="10.5" cy="10.7" r="1.6"/><path d="M4.9 6.2l4.2-2.2M4.9 7.8l4.2 2.2"/>')
+const ICON_HEART = icon('<path d="M7 12.1S1.7 8.7 1.7 5.2A3 3 0 0 1 7 3.3a3 3 0 0 1 5.3 1.9c0 3.5-5.3 6.9-5.3 6.9Z"/>')
 
 /* [LES-33] */
 const buildShareText = () => [
@@ -318,6 +319,7 @@ export function buildSwitcherHTML(currentVariant) {
       <span class="dsh-frostbloom-foot__links">
         <a class="dsh-frostbloom-foot__link dsh-frostbloom-feedback" href="https://github.com/Nidhogg-odin/dsh-frostbloom-theme/issues/new" target="_blank" rel="noopener noreferrer" title="${tr('填写反馈，自动附上基础诊断')}">${ICON_CHAT}<span>${tr('反馈')}</span></a>
         <a class="dsh-frostbloom-foot__link dsh-frostbloom-star" href="https://github.com/Nidhogg-odin/dsh-frostbloom-theme" target="_blank" rel="noopener noreferrer" title="${tr('喜欢 Frostbloom？欢迎去 GitHub 点个 Star')}">${ICON_STAR}<span>${tr('点个星')}</span></a>
+        <a class="dsh-frostbloom-foot__link dsh-frostbloom-donate" href="https://github.com/sponsors/Nidhogg-odin" target="_blank" rel="noopener noreferrer" title="${tr('支持 Frostbloom，请作者喝杯咖啡')}">${ICON_HEART}<span>${tr('打赏')}</span></a>
         <span class="dsh-frostbloom-share-wrap">
           <button type="button" class="dsh-frostbloom-foot__link dsh-frostbloom-share" aria-expanded="false" aria-controls="${sharePanelId}">${ICON_SHARE}<span>${tr('分享')}</span></button>
           <span id="${sharePanelId}" class="dsh-frostbloom-share-panel" role="group" aria-label="${tr('分享 Frostbloom')}" hidden>

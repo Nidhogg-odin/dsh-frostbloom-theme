@@ -42,6 +42,10 @@ const RESET_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
   'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/>' +
   '<path d="M20 4v5h-5"/></svg>';
+const RELOAD_SVG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
+  'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-14.8-4.3"/>' +
+  '<path d="M4 5v5h5"/><path d="M4 13a8.1 8.1 0 0 0 14.8 4.3"/><path d="M20 19v-5h-5"/></svg>';
 
 const STYLE = `
 #${DOCK_ID}{
@@ -49,18 +53,20 @@ const STYLE = `
   --dbw-bg1:rgba(255,255,255,.93); --dbw-bg2:rgba(230,242,253,.86);
   --dbw-shadow:0 6px 18px rgba(54,86,120,.16),0 1px 2px rgba(54,86,120,.10),inset 0 1px 0 rgba(255,255,255,.95);
   --dbw-rail:linear-gradient(180deg,rgba(104,140,180,.26),rgba(140,172,208,.16));
-  --dbw-fill1:#c3dcf3; --dbw-fill2:#6ea6dc; --dbw-glow:rgba(112,160,214,.45);
+  --dbw-fill1:color-mix(in oklch,var(--bloom-accent, #4a6c8c) 28%, #e8f3fd);
+  --dbw-fill2:color-mix(in oklch,var(--bloom-accent, #4a6c8c) 82%, #b9d8f2);
+  --dbw-glow:color-mix(in oklch,var(--bloom-accent, #4a6c8c) 42%, transparent);
   --dbw-tick:rgba(255,255,255,.92); --dbw-tickBorder:rgba(119,154,193,.55); --dbw-tickOn:#4e84b9;
   --dbw-thumbBorder:rgba(128,165,205,.7); --dbw-spark:#477cb2;
   --dbw-thumbShadow:0 2px 6px rgba(42,80,122,.32),0 0 0 3px rgba(150,193,236,.16);
   --dbw-snowColor:#4c7aa8; --dbw-snowOff:#90a5ba; --dbw-snowOnGlow:rgba(110,164,222,.45);
-  --dbw-focus:rgba(82,140,204,.72);
-  --dbw-titleGrad:linear-gradient(90deg,#2f7ce0,#6654e7 55%,#c247c8);
+  --dbw-focus:color-mix(in oklch,var(--bloom-accent, #4a6c8c) 72%, transparent);
+  --dbw-titleGrad:linear-gradient(90deg,color-mix(in oklch,var(--bloom-accent, #4a6c8c) 82%, #0c2236) 0%,var(--bloom-accent, #4a6c8c) 52%,color-mix(in oklch,var(--bloom-accent, #4a6c8c) 72%, #b8d8f2) 100%);
   --dbw-popBorder:rgba(144,174,210,.55);
   --dbw-popBg1:rgba(255,255,255,.97); --dbw-popBg2:rgba(238,246,255,.95);
   --dbw-popShadow:0 20px 48px rgba(48,78,114,.22),0 2px 8px rgba(48,78,114,.12),inset 0 1px 0 rgba(255,255,255,.92);
   --dbw-railBg:rgba(34,52,74,.16);
-  --dbw-popFill:linear-gradient(90deg,#49a7ff 0%,#356fff 40%,#7a5cff 72%,#e26bff 100%);
+  --dbw-popFill:linear-gradient(90deg,color-mix(in oklch,var(--bloom-accent, #4a6c8c) 42%, #d8ecff) 0%,var(--bloom-accent, #4a6c8c) 55%,color-mix(in oklch,var(--bloom-accent, #4a6c8c) 60%, #dff2ff) 100%);
   --dbw-dot:rgba(40,64,96,.42); --dbw-hover:rgba(54,96,144,.09);
   position:fixed; z-index:2147483002; display:none; align-items:center; gap:5px;
   pointer-events:none; user-select:none; -webkit-user-select:none;
@@ -72,18 +78,20 @@ const STYLE = `
   --dbw-bg1:rgba(27,44,66,.88); --dbw-bg2:rgba(13,26,44,.86);
   --dbw-shadow:0 7px 20px rgba(0,0,0,.46),0 1px 2px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.09);
   --dbw-rail:linear-gradient(180deg,rgba(8,20,36,.62),rgba(46,72,104,.34));
-  --dbw-fill1:#4c7cae; --dbw-fill2:#bfe1ff; --dbw-glow:rgba(126,182,244,.55);
+  --dbw-fill1:color-mix(in oklch,var(--bloom-accent, #8fb6ec) 24%, #14283d);
+  --dbw-fill2:color-mix(in oklch,var(--bloom-accent, #8fb6ec) 78%, #bfe2ff);
+  --dbw-glow:color-mix(in oklch,var(--bloom-accent, #8fb6ec) 50%, transparent);
   --dbw-tick:rgba(182,209,240,.66); --dbw-tickBorder:rgba(14,30,48,.8); --dbw-tickOn:#f1f8ff;
   --dbw-thumbBorder:rgba(188,218,248,.78); --dbw-spark:#3f6da1;
   --dbw-thumbShadow:0 2px 8px rgba(0,0,0,.5),0 0 0 3px rgba(142,191,246,.17);
   --dbw-snowColor:#d1e7ff; --dbw-snowOff:#69829f; --dbw-snowOnGlow:rgba(122,178,244,.6);
-  --dbw-focus:rgba(137,189,247,.8);
-  --dbw-titleGrad:linear-gradient(90deg,#74b6ff 0%,#a187ff 48%,#d98bff 100%);
+  --dbw-focus:color-mix(in oklch,var(--bloom-accent, #8fb6ec) 80%, transparent);
+  --dbw-titleGrad:linear-gradient(90deg,color-mix(in oklch,var(--bloom-accent, #8fb6ec) 82%, #ffffff) 0%,var(--bloom-accent, #8fb6ec) 52%,color-mix(in oklch,var(--bloom-accent, #8fb6ec) 65%, #b6e0ff) 100%);
   --dbw-popBorder:rgba(255,255,255,.13);
   --dbw-popBg1:rgba(28,34,42,.98); --dbw-popBg2:rgba(16,21,28,.98);
   --dbw-popShadow:0 22px 54px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08);
   --dbw-railBg:rgba(255,255,255,.12);
-  --dbw-popFill:linear-gradient(90deg,#3d9cff 0%,#4f7dff 38%,#8161ff 70%,#c36cff 100%);
+  --dbw-popFill:linear-gradient(90deg,color-mix(in oklch,var(--bloom-accent, #8fb6ec) 45%, #12283e) 0%,var(--bloom-accent, #8fb6ec) 55%,color-mix(in oklch,var(--bloom-accent, #8fb6ec) 70%, #d0ebff) 100%);
   --dbw-dot:rgba(255,255,255,.65); --dbw-hover:rgba(255,255,255,.08);
 }
 #${DOCK_ID} > *{ pointer-events:auto; }
@@ -99,16 +107,19 @@ const STYLE = `
 }
 .dbw-reason:hover{ border-color:var(--dbw-focus); }
 .dbw-reason[data-open="true"]{ border-color:var(--dbw-focus); box-shadow:var(--dbw-shadow),0 0 0 3px var(--dbw-glow); }
-#${DOCK_ID}[data-compact="true"] .dbw-reason{ padding:0 5px; gap:0; }
-#${DOCK_ID}[data-compact="true"] .dbw-cap{ display:none; }
-#${DOCK_ID}[data-compact="true"] .dbw-mini-bolt{ display:inline-flex; }
-#${DOCK_ID}[data-compact="true"] .dbw-val{ min-width:0; font-size:11px; }
+#${DOCK_ID}[data-compact] .dbw-reason{ padding:0 5px; gap:0; }
+#${DOCK_ID}[data-compact] .dbw-cap{ display:none; }
+#${DOCK_ID}[data-compact] .dbw-mini-bolt{ display:inline-flex; }
+#${DOCK_ID}[data-compact] .dbw-val{ min-width:0; font-size:11px; }
+#${DOCK_ID}[data-tiny] .dbw-mini-bolt{ display:none; }
+#${DOCK_ID}[data-tiny] .dbw-reason{ padding:0 4px; }
+#${DOCK_ID}[data-tiny] .dbw-val{ font-size:10.5px; }
 .dbw-mini-bolt{
   display:none; flex:0 0 auto; width:10px; height:10px; margin-right:3px;
-  color:#8b8cff;
+  color:var(--bloom-accent, #5b86b0);
 }
 .dbw-mini-bolt svg{ display:block; width:100%; height:100%; }
-.dbw-reason:focus-visible, .dbw-snow:focus-visible, .dbw-pop-railwrap:focus-visible, .dbw-pop-reset:focus-visible{
+.dbw-reason:focus-visible, .dbw-snow:focus-visible, .dbw-reload:focus-visible, .dbw-pop-railwrap:focus-visible, .dbw-pop-reset:focus-visible{
   outline:2px solid var(--dbw-focus); outline-offset:2px;
 }
 .dbw-cap{
@@ -200,9 +211,21 @@ const STYLE = `
 .dbw-snow[aria-pressed="false"]{ color:var(--dbw-snowOff); opacity:.74; }
 .dbw-snow[aria-pressed="true"]{ box-shadow:var(--dbw-shadow),0 0 12px var(--dbw-snowOnGlow); }
 .dbw-snow:hover{ transform:translateY(-1px); }
+.dbw-reload{
+  flex:0 0 28px; width:28px; height:28px; box-sizing:border-box; padding:0;
+  display:inline-flex; align-items:center; justify-content:center; border-radius:50%;
+  border:1px solid var(--dbw-border); color:var(--dbw-snowColor);
+  background:linear-gradient(180deg,var(--dbw-bg1),var(--dbw-bg2));
+  box-shadow:var(--dbw-shadow);
+  backdrop-filter:blur(16px) saturate(1.18); -webkit-backdrop-filter:blur(16px) saturate(1.18);
+  cursor:pointer; transition:opacity .15s ease, transform .15s ease, box-shadow .15s ease, color .15s ease;
+}
+.dbw-reload svg{ width:15px; height:15px; display:block; }
+.dbw-reload:hover{ transform:translateY(-1px); color:var(--dbw-focus); }
+.dbw-reload:active{ transform:translateY(0) scale(.96); }
 @media (prefers-reduced-motion: reduce){
   .dbw-pop[data-open="true"]{ animation:none; }
-  .dbw-pop-fill,.dbw-pop-thumb,.dbw-snow,.dbw-reason{ transition:none; }
+  .dbw-pop-fill,.dbw-pop-thumb,.dbw-snow,.dbw-reload,.dbw-reason{ transition:none; }
 }
 `;
 
@@ -263,6 +286,7 @@ export function initWinterDock(snow?: SnowController): void {
     '<span class="dbw-mini-bolt" aria-hidden="true">' + BOLT_SVG + '</span>' +
     '<span class="dbw-cap">推理</span><span class="dbw-val">Max</span>' +
     '</button>' +
+    '<button type="button" class="dbw-reload" aria-label="重载界面" title="重载界面（F5 / Ctrl+R）">' + RELOAD_SVG + '</button>' +
     '<button type="button" class="dbw-snow" aria-label="飘雪与积雪特效开关" ' +
     'aria-pressed="true" title="飘雪 / 积雪：开（点击关闭）">' + SNOW_SVG + '</button>' +
     '<div class="dbw-pop" role="dialog" aria-label="推理强度" aria-hidden="true" data-open="false">' +
@@ -298,6 +322,7 @@ export function initWinterDock(snow?: SnowController): void {
   const popThumb = root.querySelector<HTMLElement>('.dbw-pop-thumb')!;
   const popDots = Array.from(root.querySelectorAll<HTMLElement>('.dbw-pop-dot'));
   const snowBtn = root.querySelector<HTMLButtonElement>('.dbw-snow')!;
+  const reloadBtn = root.querySelector<HTMLButtonElement>('.dbw-reload')!;
 
   let actualIdx = -1;
   let levelIdx = 3;
@@ -643,12 +668,40 @@ export function initWinterDock(snow?: SnowController): void {
   });
   window.addEventListener('dsh-frostbloom-snow-change', syncSnow);
 
+  const reloadPage = (): void => {
+    try {
+      window.location.reload();
+    } catch {
+      window.location.href = window.location.href;
+    }
+  };
+  reloadBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    reloadPage();
+  });
+  window.addEventListener(
+    'keydown',
+    (e: KeyboardEvent) => {
+      if (e.repeat || e.isComposing || e.defaultPrevented) return;
+      const key = e.key.toLowerCase();
+      const isF5 = key === 'f5' && !e.altKey && !e.metaKey;
+      const isCtrlR = (e.ctrlKey || e.metaKey) && !e.altKey && key === 'r';
+      if (!isF5 && !isCtrlR) return;
+      e.preventDefault();
+      e.stopPropagation();
+      reloadPage();
+    },
+    true,
+  );
+
   const updateLayout = (): void => {
     if (dragging) return;
     const trigger = findTrigger();
     if (!trigger) {
       root.style.display = 'none';
       root.removeAttribute('data-compact');
+      root.removeAttribute('data-tiny');
       setOpen(false);
       return;
     }
@@ -656,6 +709,7 @@ export function initWinterDock(snow?: SnowController): void {
     if (tr.width < 2 || tr.height < 2) {
       root.style.display = 'none';
       root.removeAttribute('data-compact');
+      root.removeAttribute('data-tiny');
       setOpen(false);
       return;
     }
@@ -684,24 +738,29 @@ export function initWinterDock(snow?: SnowController): void {
     }
     const space = tr.left - 8 - leftLimit;
     const snowW = snow ? 28 : 0;
+    const reloadW = 28;
     const gap = 5;
+    const fixedW = reloadW + (snow ? snowW + gap : 0);
     let chipW = 0;
     if (actualIdx >= 0) {
-      const room = space - (snow ? 28 + gap : 0);
-      // Full chip is "推理" + level; below 104px it collapses to a bolt + level
-      // (64px floor) so a 1282px window with a 712px composer still gets it.
-      if (room >= 64) chipW = Math.min(104, Math.floor(room));
+      const room = space - fixedW - gap;
+      // Full chip is "推理" + level. Below 104px it collapses to a bolt + level,
+      // and below 50px to the level only, so 1280px-class windows still get it.
+      if (room >= 30) chipW = Math.min(104, Math.floor(room));
     }
     const compact = chipW > 0 && chipW < 104;
-    const total = (chipW > 0 ? chipW + (snow ? gap : 0) : 0) + snowW;
+    const tiny = chipW > 0 && chipW < 50;
+    const total = fixedW + (chipW > 0 ? chipW + gap : 0);
     if (total <= 0 || space < total) {
       root.style.display = 'none';
       root.removeAttribute('data-compact');
+      root.removeAttribute('data-tiny');
       setOpen(false);
       return;
     }
     reason.style.display = chipW > 0 ? '' : 'none';
     root.toggleAttribute('data-compact', compact);
+    root.toggleAttribute('data-tiny', tiny);
     if (chipW > 0) root.style.setProperty('--dbw-chipw', `${chipW}px`);
     root.style.left = `${tr.left - 8 - total}px`;
     root.style.top = `${Math.round(tr.top + (tr.height - 28) / 2)}px`;

@@ -2,9 +2,10 @@
  * Home Studio (数据台) compact layout + native control theming.
  *
  * The base theme ships the studio's layout; these overrides keep it compact
- * enough that the whole 概览 tab fits under the composer without scrolling,
- * turn the 140-day heatmap into square cells, and give the project <select>
- * a matching dark/light color-scheme so option names stay readable.
+ * enough that the whole 概览 tab fits under the composer, turn the yearly
+ * heatmap into larger cells that fill the row and scroll vertically inside a
+ * short faded viewport, and give the project <select> a matching dark/light
+ * color-scheme so option names stay readable.
  */
 const STYLE_ID = 'dsh-frostbloom-studio-tweaks';
 
@@ -64,16 +65,42 @@ body[data-ds-dark-theme] #dsh-frostbloom-home-studio .dsh-frostbloom-hs-select o
 #dsh-frostbloom-home-studio .dsh-frostbloom-hs-v--model { font-size: 11px; line-height: 15px; }
 #dsh-frostbloom-home-studio .dsh-frostbloom-hs-sub { font-size: 9px; line-height: 11px; }
 
-/* heatmap: real 10px squares; rows no longer stretch to fill the panel */
-#dsh-frostbloom-home-studio .dsh-frostbloom-hs-heat-wrap { padding-top: 1px; }
-#dsh-frostbloom-home-studio .dsh-frostbloom-hs-heat {
-  grid-template-rows: repeat(7, 10px);
-  grid-auto-columns: 10px;
-  gap: 2px;
-  justify-content: center;
-  align-content: start;
+/* heatmap: 52 weeks x 7 rows, cells stretch to fill the row; a 4.5-row window
+   shows a faded fold and scrolls vertically for the remaining rows */
+#dsh-frostbloom-home-studio .dsh-frostbloom-hs-heat-wrap { padding-top: 0; }
+#dsh-frostbloom-home-studio .dsh-frostbloom-hs-heat-scroll {
+  --hs-heat-cell-h: 12px;
+  --hs-heat-gap: 3px;
+  position: relative;
+  max-height: calc(var(--hs-heat-cell-h) * 4.5 + var(--hs-heat-gap) * 4);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 45%) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 13px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 13px), transparent 100%);
 }
-#dsh-frostbloom-home-studio .dsh-frostbloom-hs-cell { border-radius: 2.5px; }
+#dsh-frostbloom-home-studio .dsh-frostbloom-hs-heat-scroll.is-heat-end {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+#dsh-frostbloom-home-studio .dsh-frostbloom-hs-heat-scroll::-webkit-scrollbar { width: 5px; }
+#dsh-frostbloom-home-studio .dsh-frostbloom-hs-heat-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 50%);
+}
+#dsh-frostbloom-home-studio .dsh-frostbloom-hs-heat-scroll::-webkit-scrollbar-track { background: transparent; }
+#dsh-frostbloom-home-studio .dsh-frostbloom-hs-heat {
+  grid-template-rows: repeat(7, var(--hs-heat-cell-h));
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--hs-heat-gap);
+  justify-content: stretch;
+  align-content: start;
+  width: 100%;
+  padding-bottom: 2px;
+}
+#dsh-frostbloom-home-studio .dsh-frostbloom-hs-cell { border-radius: 3px; }
 
 #dsh-frostbloom-home-studio .dsh-frostbloom-hs-foot { font-size: 10px; line-height: 1.3; gap: 3px 8px; }
 
