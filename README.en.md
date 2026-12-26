@@ -90,7 +90,7 @@ Frostbloom is distributed through **GitHub source and releases**, not via npm or
 
 This theme **sends no usage analytics, telemetry or account data**. Feedback, Star and changelog links point to this project's GitHub repository, while the sponsor link points to the author's Afdian page; they open only when you click them. Bloom's telemetry and voting entries have been removed; the recording helpers in `src/track.ts` are no-ops.
 
-With **Check for updates on startup** enabled, the client reads `https://api.github.com/repos/Nidhogg-odin/dsh-frostbloom-theme/releases/latest` once after startup; if a newer version exists, it makes one more request for that tag's commit information for one-click updating. These requests only locate and compare versions, run at most once per 24 hours, and can be disabled in Settings; no third-party analytics service is involved. DSH's own “Check for updates” button belongs to the host, not this theme.
+With **Check for updates on startup** enabled, the client reads `https://raw.githubusercontent.com/Nidhogg-odin/dsh-frostbloom-theme/main/release.json` once after startup (GitHub's raw host, CORS-enabled and not rate-limited); the manifest only contains a version, a commit SHA and a release page URL. If the manifest is unavailable, it falls back to `https://api.github.com/.../releases/latest` so updates still work on restricted networks. These requests only locate and compare versions, run at most once per 24 hours, and can be disabled in Settings; no third-party analytics service is involved. DSH's own “Check for updates” button belongs to the host, not this theme.
 
 ## Feedback and sponsoring
 
@@ -115,6 +115,10 @@ npm run build
 - Main folders: `src/extras/` (snow, toolbar, dashboard), `src/css/` (styles), `src/client.ts` (update banner and host bindings), `src/version.ts` (version and GitHub Release lookup), `src/detail.ts` (settings) and `src/switcher.ts` (appearance menu and footer).
 
 ## Changelog
+
+### 1.1.2 (2026-12-27)
+
+- **Fixed**: update checks now prefer the static `release.json` manifest with the GitHub API as a fallback, fixing missing update notices when an unauthenticated API request returns 403 on restricted networks.
 
 ### 1.1.1 (2026-12-27)
 

@@ -11,6 +11,11 @@ const THEME_REPO = 'Nidhogg-odin/dsh-frostbloom-theme'
 const THEME_RELEASE_API = `https://api.github.com/repos/${THEME_REPO}/releases/latest`
 const THEME_COMMIT_API = `https://api.github.com/repos/${THEME_REPO}/commits/`
 const THEME_RELEASES_PAGE = `https://github.com/${THEME_REPO}/releases`
+/**
+ * 更新清单放在 main 分支的 release.json 里，由 raw.githubusercontent.com 提供（带 CORS，不限流）。
+ * 中国大陆网络下未认证的 api.github.com 经常 403，所以优先读清单，API 只作为兜底。
+ */
+const THEME_MANIFEST_URL = `https://raw.githubusercontent.com/${THEME_REPO}/main/release.json`
 
 export type FrostbloomRelease = { version: string; sha: string; url: string }
 
@@ -22,6 +27,29 @@ export type FrostbloomRelease = { version: string; sha: string; url: string }
  * 也不把一个注定装不上的 spec 交给宿主的更新器。
  */
 export async function fetchLatestGitHubRelease(signal?: AbortSignal): Promise<FrostbloomRelease | null> {
+  try {
+    const manifestResponse = await fetch(THEME_MANIFEST_URL, {
+      cache: 'no-store',
+      signal,
+      headers: { Accept: 'application/json' },
+    })
+    if (manifestResponse.ok && !signal?.aborted) {
+      const manifest = await manifestResponse.json()
+      const version = normalizeSemver(typeof manifest?.version === 'string' ? manifest.version : '')
+      const sha = typeof manifest?.sha === 'string' && /^[0-9a-f]{40}$/i.test(manifest.sha)
+        ? manifest.sha
+        : ''
+      if (version && sha) {
+        return {
+          version,
+          sha,
+          url: typeof manifest?.url === 'string' && manifest.url ? manifest.url : THEME_RELEASES_PAGE,
+        }
+      }
+    }
+  } catch {
+    // 清单不可用时继续走 GitHub API 兜底
+  }
   try {
     const response = await fetch(THEME_RELEASE_API, {
       cache: 'no-store',

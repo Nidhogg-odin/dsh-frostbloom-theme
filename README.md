@@ -90,7 +90,7 @@
 
 本主题**不发送任何使用统计、埋点或账号数据**。界面里的反馈、Star、更新日志指向本项目 GitHub 仓库，打赏链接指向作者的爱发电主页；只有你主动点击时才会打开外部页面。上游 Bloom 的统计与投票入口已移除，`src/track.ts` 的记录函数为空操作。
 
-在「启动时检查更新」开启时，客户端会在启动后读取一次 `https://api.github.com/repos/Nidhogg-odin/dsh-frostbloom-theme/releases/latest`；若发现新版本，会再读取一次该 tag 对应的 commit 信息用于一键更新。上述请求只用于版本比较和安装定位，最多每 24 小时一次，可在设置中关闭；不经由任何第三方统计服务。DSH 自己「检查更新」的按钮属于宿主功能，与本主题无关。
+在「启动时检查更新」开启时，客户端会在启动后读取一次 `https://raw.githubusercontent.com/Nidhogg-odin/dsh-frostbloom-theme/main/release.json`（GitHub 原文件服务，带 CORS 且不限流）；该清单只有版本号、commit SHA 与发布页地址。清单不可用时才回退到 `https://api.github.com/.../releases/latest`，以免受限网络下拿不到更新。上述请求只用于版本比较和安装定位，最多每 24 小时一次，可在设置中关闭；不经由任何第三方统计服务。DSH 自己「检查更新」的按钮属于宿主功能，与本主题无关。
 
 ## 反馈与打赏
 
@@ -115,6 +115,10 @@ npm run build
 - 主要目录：`src/extras/`（雪效、工具栏、数据台）、`src/css/`（样式）、`src/client.ts`（更新提示与宿主绑定）、`src/version.ts`（版本与 GitHub Release 查询）、`src/detail.ts`（设置页）、`src/switcher.ts`（外观菜单与底栏）。
 
 ## 更新日志
+
+### 1.1.2（2026-12-27）
+
+- **修复**：自动更新检查优先读取 `release.json` 静态清单，GitHub API 只作兜底，修复受限网络下 403 导致检测不到新版本的问题。
 
 ### 1.1.1（2026-12-27）
 

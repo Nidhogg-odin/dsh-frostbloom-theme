@@ -22,7 +22,7 @@ export const STORAGE_BLUR_STRENGTH_KEY = 'dsh-frostbloom-blur-strength'
 export const PLUGIN_ID = 'dsh-frostbloom-theme'
 
 /** 当前版本 —— 与 package.json 的 version 保持一致。 */
-export const PLUGIN_VERSION = '1.1.1'
+export const PLUGIN_VERSION = '1.1.2'
 
 /**
  * UI 上显示的版本 —— 本地预览构建带 `-preview` 后缀。

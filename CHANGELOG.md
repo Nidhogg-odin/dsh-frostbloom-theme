@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 — 2026-12-27
+
+### 修复
+- **自动更新提示在受限网络下不出现**：优先从 `raw.githubusercontent.com` 读取 main 分支的 `release.json`（版本、commit SHA、发布页），GitHub API 仅作兜底；修复中国大陆网络下未认证 API 返回 403 时无法检测到新版本的问题。
+
 ## 1.1.1 — 2026-12-27
 
 ### 改动
