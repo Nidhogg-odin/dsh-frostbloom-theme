@@ -296,7 +296,7 @@ function buildAboutHTML(): string {
       ${row('changelog', tr('更新日志'), link(`${REPO_URL}/releases`, tr('查看更新日志')))}
       ${row('about', tr('启动时检查更新'), `<span class="dsh-frostbloom-icon-seg" role="radiogroup" aria-label="${tr('启动时检查更新')}"><button type="button" class="dsh-frostbloom-icon-choice" data-update-check="on" role="radio" aria-checked="${updateCheckOn}" data-active="${updateCheckOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-frostbloom-icon-choice__label">${tr('开启')}</span></button><button type="button" class="dsh-frostbloom-icon-choice" data-update-check="off" role="radio" aria-checked="${!updateCheckOn}" data-active="${!updateCheckOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-frostbloom-icon-choice__label">${tr('停用')}</span></button></span>`)}
       ${row('repo', tr('源码仓库'), link(REPO_URL, 'GitHub'))}
-      ${row('about', tr('打赏支持'), link('https://github.com/sponsors/Nidhogg-odin', tr('GitHub Sponsors')))}
+      ${row('about', tr('打赏支持'), link('https://ifdian.net/a/frostbloom', tr('爱发电')))}
       ${row('feedback', tr('反馈问题'), link(`${REPO_URL}/issues/new`, tr('提交问题')))}
     </div>`
 }

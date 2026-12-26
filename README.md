@@ -88,7 +88,7 @@
 
 ## 隐私与网络
 
-本主题**不发送任何使用统计、埋点或账号数据**。界面里的反馈、Star、更新日志、GitHub Sponsors 链接都指向本项目 GitHub 仓库，只有你主动点击时才会打开外部页面。上游 Bloom 的统计与投票入口已移除，`src/track.ts` 的记录函数为空操作。
+本主题**不发送任何使用统计、埋点或账号数据**。界面里的反馈、Star、更新日志指向本项目 GitHub 仓库，打赏链接指向作者的爱发电主页；只有你主动点击时才会打开外部页面。上游 Bloom 的统计与投票入口已移除，`src/track.ts` 的记录函数为空操作。
 
 在「启动时检查更新」开启时，客户端会在启动后读取一次 `https://api.github.com/repos/Nidhogg-odin/dsh-frostbloom-theme/releases/latest`；若发现新版本，会再读取一次该 tag 对应的 commit 信息用于一键更新。上述请求只用于版本比较和安装定位，最多每 24 小时一次，可在设置中关闭；不经由任何第三方统计服务。DSH 自己「检查更新」的按钮属于宿主功能，与本主题无关。
 
@@ -96,7 +96,7 @@
 
 - **提交反馈 / 建议**：在 GitHub 仓库的 [Issues](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/issues) 新建 Issue。主题菜单底栏的「反馈」链接会自动附上基础诊断（DSH 版本、主题版本、窗口尺寸、启用模块等，不含对话内容），方便定位问题；也可以直接写清楚复现步骤并附截图。
 - **怎么查看别人提交的反馈**：反馈统一存在 GitHub Issues 中。你只需要打开仓库的 Issues 页面查看；点 Watch / 订阅通知后，新 Issue 和评论会出现在 GitHub 通知里。没有额外的反馈服务器，也不需要配置邮箱。你也可以用标签（bug / enhancement / question）管理。Issue 模板、截图与日志会随反馈一起保留在 GitHub 上。
-- **打赏**：仓库已配置 [GitHub Sponsors](https://github.com/sponsors/Nidhogg-odin)。菜单底栏与「关于 霜华」里都提供打赏入口；通过 GitHub 的 Sponsors 按钮可一次性或按月支持，不需要我在本项目里自建支付页面。打赏完全自愿，不影响功能。
+- **打赏**：可以通过 [爱发电](https://ifdian.net/a/frostbloom) 一次性或按月支持。菜单底栏与「关于 霜华」里都提供打赏入口；方案有自选金额，以及 ¥5/月「檐下听雪」、¥20/月「灯火可亲」。打赏完全自愿，不影响功能。
 - **安全隐患**：如果是安全问题，建议在 Issue 中只描述影响、不公开敏感利用细节，或通过 GitHub 私信仓库维护者。
 
 ## 开发
@@ -116,6 +116,10 @@ npm run build
 
 ## 更新日志
 
+### 1.1.1（2026-12-27）
+
+- **改动**：打赏入口切换为爱发电（自选金额、¥5/月「檐下听雪」、¥20/月「灯火可亲」），菜单底栏、关于页与 README 的打赏链接一并更新。
+
 ### 1.1.0（2026-12-27）
 
 - **新增**：GitHub Releases 自动更新检查 + 应用内一键更新（刷新页面生效）；工具栏 ↻ 重载按钮与 `F5` / `Ctrl+R` / `Ctrl+Shift+R`；按住扫雪互动（雪团滑落、再慢慢积回）；打赏入口；52 周全年可滚动热力图。
@@ -134,4 +138,4 @@ npm run build
 
 本项目是社区主题，与 DeepSeek 官方及 Bloom 作者均无隶属或背书关系。
 
-[问题反馈](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/issues) · [更新记录](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/releases) · [打赏](https://github.com/sponsors/Nidhogg-odin)
+[问题反馈](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/issues) · [更新记录](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/releases) · [打赏](https://ifdian.net/a/frostbloom)

@@ -319,7 +319,7 @@ export function buildSwitcherHTML(currentVariant) {
       <span class="dsh-frostbloom-foot__links">
         <a class="dsh-frostbloom-foot__link dsh-frostbloom-feedback" href="https://github.com/Nidhogg-odin/dsh-frostbloom-theme/issues/new" target="_blank" rel="noopener noreferrer" title="${tr('填写反馈，自动附上基础诊断')}">${ICON_CHAT}<span>${tr('反馈')}</span></a>
         <a class="dsh-frostbloom-foot__link dsh-frostbloom-star" href="https://github.com/Nidhogg-odin/dsh-frostbloom-theme" target="_blank" rel="noopener noreferrer" title="${tr('喜欢 Frostbloom？欢迎去 GitHub 点个 Star')}">${ICON_STAR}<span>${tr('点个星')}</span></a>
-        <a class="dsh-frostbloom-foot__link dsh-frostbloom-donate" href="https://github.com/sponsors/Nidhogg-odin" target="_blank" rel="noopener noreferrer" title="${tr('支持 Frostbloom，请作者喝杯咖啡')}">${ICON_HEART}<span>${tr('打赏')}</span></a>
+        <a class="dsh-frostbloom-foot__link dsh-frostbloom-donate" href="https://ifdian.net/a/frostbloom" target="_blank" rel="noopener noreferrer" title="${tr('支持 Frostbloom，请作者喝杯咖啡')}">${ICON_HEART}<span>${tr('打赏')}</span></a>
         <span class="dsh-frostbloom-share-wrap">
           <button type="button" class="dsh-frostbloom-foot__link dsh-frostbloom-share" aria-expanded="false" aria-controls="${sharePanelId}">${ICON_SHARE}<span>${tr('分享')}</span></button>
           <span id="${sharePanelId}" class="dsh-frostbloom-share-panel" role="group" aria-label="${tr('分享 Frostbloom')}" hidden>

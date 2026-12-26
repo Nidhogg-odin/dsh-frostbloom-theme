@@ -193,6 +193,7 @@ export const DICT_EN: Record<string, string> = {
   "版本": "Version",
   "启动时检查更新": "Check for updates on startup",
   "打赏支持": "Support",
+  "爱发电": "Afdian",
   "打赏": "Sponsor",
   "支持 Frostbloom，请作者喝杯咖啡": "Support Frostbloom — buy the author a coffee",
   "源码仓库": "Source repository",

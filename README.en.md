@@ -88,7 +88,7 @@ Frostbloom is distributed through **GitHub source and releases**, not via npm or
 
 ## Privacy and network
 
-This theme **sends no usage analytics, telemetry or account data**. Feedback, Star, changelog and GitHub Sponsors links point to this project's GitHub repository and are opened only when you click them. Bloom's telemetry and voting entries have been removed; the recording helpers in `src/track.ts` are no-ops.
+This theme **sends no usage analytics, telemetry or account data**. Feedback, Star and changelog links point to this project's GitHub repository, while the sponsor link points to the author's Afdian page; they open only when you click them. Bloom's telemetry and voting entries have been removed; the recording helpers in `src/track.ts` are no-ops.
 
 With **Check for updates on startup** enabled, the client reads `https://api.github.com/repos/Nidhogg-odin/dsh-frostbloom-theme/releases/latest` once after startup; if a newer version exists, it makes one more request for that tag's commit information for one-click updating. These requests only locate and compare versions, run at most once per 24 hours, and can be disabled in Settings; no third-party analytics service is involved. DSH's own “Check for updates” button belongs to the host, not this theme.
 
@@ -96,7 +96,7 @@ With **Check for updates on startup** enabled, the client reads `https://api.git
 
 - **Feedback / ideas**: open an [Issue](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/issues) on GitHub. The theme's bottom-bar Feedback link pre-fills basic diagnostics (DSH version, theme version, window size, enabled modules, etc. — no conversation content) to help triage; you can also describe reproduction steps and attach a screenshot.
 - **How to see other people's feedback**: all feedback lives in GitHub Issues. Open the repository's Issues page; if you Watch the repository, new issues and comments arrive in your GitHub notifications. There is no separate feedback server or email setup. You can label items (bug / enhancement / question) as they come in.
-- **Sponsoring**: the repository configures [GitHub Sponsors](https://github.com/sponsors/Nidhogg-odin). Both the menu footer and About Frostbloom link to it; GitHub handles one-off or monthly sponsorship, so this project does not need its own payment page. Sponsoring is entirely optional.
+- **Sponsoring**: you can support the project through [Afdian](https://ifdian.net/a/frostbloom), either as a one-off amount or monthly. Both the menu footer and About Frostbloom link to it; the tiers are a custom amount, ¥5/month “檐下听雪” and ¥20/month “灯火可亲”. Sponsoring is entirely optional.
 - **Security**: if you find a vulnerability, describe the impact in an Issue without publishing sensitive exploit details, or contact the maintainer privately on GitHub.
 
 ## Development
@@ -116,6 +116,10 @@ npm run build
 
 ## Changelog
 
+### 1.1.1 (2026-12-27)
+
+- **Changed**: the sponsor entry now points to Afdian (custom amount, ¥5/month “檐下听雪”, ¥20/month “灯火可亲”); the menu footer, About page and README links were updated.
+
 ### 1.1.0 (2026-12-27)
 
 - **New**: GitHub Releases auto-update check and in-app one-click update (refresh to apply); toolbar ↻ reload button and `F5` / `Ctrl+R` / `Ctrl+Shift+R`; press-and-sweep snow interaction (chunks slide off, then snow regrows); sponsor link; year-round scrollable heatmap.
@@ -134,4 +138,4 @@ Frostbloom is a modified fork of [Bloom for DSH](https://github.com/webkubor/dsh
 
 This is a community theme, not affiliated with or endorsed by DeepSeek or the Bloom author.
 
-[Issues](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/issues) · [Releases](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/releases) · [Sponsor](https://github.com/sponsors/Nidhogg-odin)
+[Issues](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/issues) · [Releases](https://github.com/Nidhogg-odin/dsh-frostbloom-theme/releases) · [Sponsor](https://ifdian.net/a/frostbloom)
