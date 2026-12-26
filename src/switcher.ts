@@ -11,7 +11,7 @@ import { watchSwitcherLayout } from './switcher-layout.js'
 import { resetRotationTimer, startRotation } from './rotation.js'
 import { applyMotion, readMotion, readVariant } from './dom.js'
 import { PLUGIN_ID, PLUGIN_VERSION, PLUGIN_VERSION_LABEL, STORAGE_KEY } from './meta.js'
-import { checkUpdate, refreshUpdateBadge, renderDshUpdate, checkDshLatest } from './version.js'
+import { checkUpdate, refreshUpdateBadge, renderDshUpdate } from './version.js'
 export { SWITCHER_CSS } from './css/switcher.js'
 import { currentIsDark, readStoredMode, setMode, onAppearanceChange, type AppearanceMode } from './appearance.js'
 import type { GlassMode } from './glass.js'
@@ -997,7 +997,7 @@ export function mountSwitcher(host: HTMLElement, anchor: HTMLElement): () => voi
   const stopLayout = watchSwitcherLayout(el, anchor, trigger, position)
   refreshUpdateBadge()
   renderDshUpdate()
-  void checkDshLatest()
+  // 霜华通过 GitHub Releases 分发；不自动向 npm 查询宿主版本，只在用户主动点「检查」时请求。
   return () => {
     stopLayout()
     // disposeSwitcher 会连同定位监听与内联样式一起回收
