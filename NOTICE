@@ -1,0 +1,13 @@
+NOTICE — 霜华 Frostbloom for DSH
+
+本项目的主题配色、玻璃效果、插件框架与界面基础来自 Bloom for DSH（dsh-bloom-theme）
+v0.35.3，作者 webkubor，依据 MIT License 发布和修改。
+
+- 上游仓库：https://github.com/webkubor/dsh-bloom-theme
+- 上游许可证：MIT（Copyright (c) 2026 webkubor），全文见本目录 LICENSE
+
+霜华在 Bloom 的基础上做了品牌与界面重命名，并加入或重做了：输入框顶缘积雪与鼠标/打字扬雪、
+鼠标拖雪、推理强度弹窗滑块、紧凑数据台、雪效与工具栏开关等。其余上游组件、调色与交互模式
+仍按 MIT License 保留。本项目与 Bloom 作者及 DeepSeek 官方均无隶属或背书关系。
+
+本仓库不包含使用统计、行为埋点或后台版本轮询；反馈与发布均通过本项目的 GitHub 仓库。

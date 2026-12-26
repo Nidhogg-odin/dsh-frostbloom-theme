@@ -1,0 +1,82 @@
+{
+  "name": "dsh-frostbloom-theme",
+  "version": "1.0.0",
+  "description": "Frostbloom（霜华）for DSH — DeepSeek Harness 的玻璃莫兰迪主题：15 套 OKLCH 明暗配色、飘雪与物理扬雪、推理强度弹窗和紧凑数据台；零运行时依赖。",
+  "type": "module",
+  "engines": {
+    "dsh": ">=0.2.2-rc.1"
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nidhogg-odin/dsh-frostbloom-theme.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Nidhogg-odin/dsh-frostbloom-theme/issues"
+  },
+  "homepage": "https://github.com/Nidhogg-odin/dsh-frostbloom-theme#readme",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-theme",
+    "deepseek-harness",
+    "deepseek",
+    "harness",
+    "theme",
+    "skin",
+    "主题",
+    "皮肤",
+    "frostbloom",
+    "snow",
+    "snowfall",
+    "morandi",
+    "oklch",
+    "accessibility",
+    "wcag",
+    "glassmorphism"
+  ],
+  "license": "MIT",
+  "files": [
+    "cordis.patch.yml",
+    "lib",
+    "src",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md",
+    "locale/*.json",
+    "icon.svg",
+    "assets/screenshots"
+  ],
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
